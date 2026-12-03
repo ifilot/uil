@@ -87,6 +87,8 @@ private slots:
     void show_slide_overview();
     /** @brief Shows application and build information. */
     void show_about();
+    /** @brief Reloads the open presentation with the current annotations. */
+    bool reload_presentation();
     /** @brief Starts audience presentation mode. */
     void start_presentation_mode();
     /** @brief Updates the detected-media summary. */
@@ -211,6 +213,7 @@ private:
     QAction* previous_action_ = nullptr;
     QAction* first_action_ = nullptr;
     QAction* last_action_ = nullptr;
+    QAction* reload_presentation_action_ = nullptr;
     QAction* start_presentation_action_ = nullptr;
     QAction* play_pause_media_action_ = nullptr;
     QAction* jump_to_page_action_ = nullptr;

@@ -131,6 +131,10 @@ public:
     void toggle_white_screen();
     /** @brief Toggles playback of media attached to the current slide. */
     void toggle_media_playback();
+    /** @brief Returns the saved corner for the audience movie hint. */
+    Qt::Corner video_start_hint_corner() const;
+    /** @brief Saves and applies the corner for the audience movie hint. */
+    void set_video_start_hint_corner(Qt::Corner corner);
     /** @brief Closes the audience presentation window. */
     void close_audience_window();
     /**
@@ -247,6 +251,8 @@ private:
     QImage image_with_media_frames(int page_index, const QImage& image) const;
     /** @brief Returns playable media attached to the current page, if any. */
     const PdfMediaAnnotation* current_playable_media_annotation() const;
+    /** @brief Shows the audience playback hint when the current movie is ready to start. */
+    void update_video_start_hint();
     /** @brief Normalizes a PDF media rectangle to slide-relative coordinates. */
     QRectF normalized_media_rect(const PdfMediaAnnotation& annotation) const;
     /** @brief Normalizes an arbitrary PDF rectangle to slide-relative coordinates. */

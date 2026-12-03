@@ -29,6 +29,7 @@
 #include <QSpinBox>
 #include <QStandardPaths>
 #include <QStringList>
+#include <QStyle>
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -784,6 +785,14 @@ AudienceWindow::AudienceWindow() : QWidget(nullptr, Qt::Window) {
     setAttribute(Qt::WA_OpaquePaintEvent, true);
     setAttribute(Qt::WA_NoSystemBackground, true);
 
+    video_start_hint_ = new QLabel(QStringLiteral("Press ENTER to start"), this);
+    video_start_hint_->setObjectName(QStringLiteral("videoStartHint"));
+    video_start_hint_->setAttribute(Qt::WA_TransparentForMouseEvents);
+    video_start_hint_->setStyleSheet(
+        QStringLiteral("QLabel { color: white; background-color: rgba(0, 0, 0, 155); "
+                       "padding: 4px 8px; border-radius: 5px; }"));
+    video_start_hint_->hide();
+
     cursor_hide_timer_.setSingleShot(true);
     cursor_hide_timer_.setInterval(2000);
     connect(&cursor_hide_timer_, &QTimer::timeout, this, &AudienceWindow::hide_cursor);
@@ -914,6 +923,7 @@ void AudienceWindow::clear_slide_image() {
     video_frame_ = {};
     video_rect_ = {};
     has_video_overlay_ = false;
+    set_video_start_hint_visible(false);
     molecule_snapshot_frame_ = {};
     clear_molecule_overlay();
     interactive_figure_snapshot_frame_ = {};
@@ -1017,6 +1027,20 @@ void AudienceWindow::clear_video_overlay() {
     video_rect_ = {};
     has_video_overlay_ = false;
     update();
+}
+
+void AudienceWindow::set_video_start_hint_corner(Qt::Corner corner) {
+    if (video_start_hint_corner_ != corner) {
+        video_start_hint_corner_ = corner;
+        update();
+    }
+}
+
+void AudienceWindow::set_video_start_hint_visible(bool visible) {
+    if (show_video_start_hint_ != visible) {
+        show_video_start_hint_ = visible;
+        update();
+    }
 }
 
 void AudienceWindow::set_molecule_overlay(const MoleculeGeometry& geometry, QRectF slide_rect) {
@@ -1522,6 +1546,7 @@ void AudienceWindow::paintEvent(QPaintEvent* event) {
     update_interactive_figure_overlay_geometry();
     update_atomic_orbital_overlay_geometry();
     update_molecular_symmetry_overlay_geometry();
+    update_video_start_hint_geometry();
 
     if (blank_mode_ != BlankMode::None) {
         return;
@@ -2228,6 +2253,38 @@ bool AudienceWindow::place_overlay_widget(QWidget* widget, const QRect& target) 
     if (was_hidden) widget->show();
     if (geometry_changed || was_hidden) widget->raise();
     return geometry_changed || was_hidden;
+}
+
+void AudienceWindow::update_video_start_hint_geometry() {
+    if (!show_video_start_hint_ || blank_mode_ != BlankMode::None || deck_overview_visible_ ||
+        current_slide_image_.isNull()) {
+        video_start_hint_->hide();
+        return;
+    }
+
+    constexpr int margin = 12;
+    const QRect bounds = slide_logical_rect(current_slide_image_.size())
+                             .adjusted(margin, margin, -margin, -margin)
+                             .toAlignedRect();
+    const QSize size = video_start_hint_->sizeHint();
+    if (size.width() > bounds.width() || size.height() > bounds.height()) {
+        video_start_hint_->hide();
+        return;
+    }
+
+    const bool left = video_start_hint_corner_ == Qt::TopLeftCorner ||
+                      video_start_hint_corner_ == Qt::BottomLeftCorner;
+    const bool top = video_start_hint_corner_ == Qt::TopLeftCorner ||
+                     video_start_hint_corner_ == Qt::TopRightCorner;
+    const Qt::Alignment alignment =
+        (left ? Qt::AlignLeft : Qt::AlignRight) | (top ? Qt::AlignTop : Qt::AlignBottom);
+    const QRect target = QStyle::alignedRect(Qt::LeftToRight, alignment, size, bounds);
+    place_overlay_widget(video_start_hint_, target);
+    if (feature_menu_ && feature_menu_->isVisible()) {
+        feature_menu_->raise();
+    } else {
+        video_start_hint_->raise();
+    }
 }
 
 void AudienceWindow::capture_molecular_symmetry_frame() {

@@ -22,6 +22,7 @@ class QCloseEvent;
 class QContextMenuEvent;
 class QEvent;
 class QKeyEvent;
+class QLabel;
 class QMouseEvent;
 class QPaintEvent;
 class QResizeEvent;
@@ -73,6 +74,10 @@ public:
     void set_video_frame(const QImage& image, QRectF slide_rect);
     /** @brief Clears the active video overlay. */
     void clear_video_overlay();
+    /** @brief Sets the slide corner used by the movie playback hint. */
+    void set_video_start_hint_corner(Qt::Corner corner);
+    /** @brief Sets whether to show the movie playback hint on this slide. */
+    void set_video_start_hint_visible(bool visible);
     /** @brief Displays an interactive molecule over a normalized slide rectangle. */
     void set_molecule_overlay(const MoleculeGeometry& geometry, QRectF slide_rect);
     /** @brief Clears the active interactive molecule. */
@@ -263,6 +268,8 @@ private:
     static bool place_overlay_widget(QWidget* widget, const QRect& target);
     /** @brief Returns whether any OpenGL overlay is currently shown. */
     bool has_visible_opengl_overlay() const;
+    /** @brief Positions the movie playback hint when the slide is visible. */
+    void update_video_start_hint_geometry();
     /** @brief Draws the presentation pointer. */
     void draw_pointer(QPainter& painter) const;
     /** @brief Shows the pointer at @p position and restarts its idle timeout. */
@@ -355,6 +362,9 @@ private:
     bool pointer_visible_ = false;
     bool eraser_cursor_visible_ = false;
     bool has_video_overlay_ = false;
+    QLabel* video_start_hint_ = nullptr;
+    Qt::Corner video_start_hint_corner_ = Qt::BottomRightCorner;
+    bool show_video_start_hint_ = false;
     bool deck_overview_visible_ = false;
     QPointer<QScreen> screen_;
     QTimer cursor_hide_timer_;

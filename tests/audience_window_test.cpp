@@ -46,6 +46,7 @@ private slots:
     void cleanup();
     void opengl_compositor_is_primed_before_first_show();
     void navigation_and_tool_shortcuts();
+    void movie_start_hint_position_and_visibility();
     void shortcut_tooltips_are_exposed();
     void pointer_size_defaults_clamps_and_persists();
     void pointer_hides_after_powerpoint_interval();
@@ -131,6 +132,46 @@ void AudienceWindowTest::navigation_and_tool_shortcuts() {
     QTest::keyClick(&window, Qt::Key_L);
     QVERIFY(!window.is_deck_overview_visible());
     QVERIFY(window.is_pointer_tool_selected());
+}
+
+void AudienceWindowTest::movie_start_hint_position_and_visibility() {
+    AudienceWindow window;
+    window.resize(640, 480);
+    window.set_document_overview(1, 0);
+    QImage slide(640, 360, QImage::Format_RGB32);
+    slide.fill(Qt::white);
+    window.set_slide_image(QStringLiteral("movie-slide"), slide);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+    auto* hint = window.findChild<QLabel*>(QStringLiteral("videoStartHint"));
+    QVERIFY(hint);
+    QVERIFY(!hint->isVisible());
+    window.set_video_start_hint_visible(true);
+    QTRY_VERIFY(hint->isVisible());
+    QCOMPARE(hint->text(), QStringLiteral("Press ENTER to start"));
+    QVERIFY(hint->testAttribute(Qt::WA_TransparentForMouseEvents));
+    QCOMPARE(hint->geometry().bottomRight(), QPoint(627, 407));
+
+    window.set_video_start_hint_corner(Qt::TopLeftCorner);
+    QTRY_COMPARE(hint->pos(), QPoint(12, 72));
+    window.set_video_start_hint_visible(false);
+    QTRY_VERIFY(!hint->isVisible());
+    window.set_video_start_hint_visible(true);
+    QTRY_VERIFY(hint->isVisible());
+
+    window.toggle_black_screen();
+    QTRY_VERIFY(!hint->isVisible());
+    window.clear_blank_screen();
+    QTRY_VERIFY(hint->isVisible());
+    QTest::keyClick(&window, Qt::Key_G);
+    QTRY_VERIFY(!hint->isVisible());
+    QTest::keyClick(&window, Qt::Key_G);
+    QTRY_VERIFY(hint->isVisible());
+
+    window.clear_slide_image();
+    window.set_slide_image(QStringLiteral("other-slide"), slide);
+    QTRY_VERIFY(!hint->isVisible());
 }
 
 void AudienceWindowTest::shortcut_tooltips_are_exposed() {

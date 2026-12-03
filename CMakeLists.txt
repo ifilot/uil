@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 
-project(uil VERSION 1.0.1 LANGUAGES C CXX)
+project(uil VERSION 1.0.2 LANGUAGES C CXX)
 
 include(CTest)
 
@@ -188,6 +188,9 @@ if(WIN32)
     )
     list(APPEND UIL_VIEWER_WINDOWS_RESOURCES
         "${CMAKE_CURRENT_BINARY_DIR}/uil-viewer.rc"
+    )
+    set_property(SOURCE ${UIL_LAUNCHER_WINDOWS_RESOURCES} ${UIL_VIEWER_WINDOWS_RESOURCES}
+        APPEND PROPERTY OBJECT_DEPENDS "${UIL_WINDOWS_ICON_FILE}"
     )
 endif()
 

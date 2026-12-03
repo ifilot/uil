@@ -2,6 +2,21 @@
 
 Notable user-facing changes to `uil` are documented here.
 
+## 1.0.2 - 2026-12-03
+
+### Added
+
+- Reload the open presentation from the **Slide deck** panel or with **Ctrl+R**.
+  Reloading restores the selected slide when available and preserves unsaved drawings
+  on slides that still exist.
+- The audience view shows **Press ENTER to start** on slides with a playable movie.
+  The hint hides during playback, and **Presentation → Movie Hint Position** sets its corner.
+
+### Fixed
+
+- The Windows installer uses the uil icon. The Windows build also updates the icon
+  embedded in both executables when the source icon changes.
+
 ## 1.0.1 - 2026-11-22
 
 ### Fixed

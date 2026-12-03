@@ -23,6 +23,7 @@
 #include <QRunnable>
 #include <QSaveFile>
 #include <QScreen>
+#include <QSettings>
 #include <QStringList>
 #include <QTemporaryDir>
 #include <QtMath>
@@ -50,6 +51,7 @@ constexpr int kPreviousSlidePriority = 50;
 constexpr int kSecondNextSlidePriority = 25;
 // Frame spacing used when a video stream has no usable, increasing timestamps (~30 fps).
 constexpr qint64 kFallbackVideoFrameIntervalMs = 33;
+constexpr auto kVideoStartHintCornerKey = "audience/videoStartHintCorner";
 
 /** @brief Drops entries whose page index is outside [0, @p page_count). */
 template <typename Container>
@@ -129,6 +131,8 @@ void AppController::set_audience_window(AudienceWindow* audience_window) {
         if (audience_screen_) {
             audience_window_->set_audience_screen(audience_screen_);
         }
+        audience_window_->set_video_start_hint_corner(video_start_hint_corner());
+        update_video_start_hint();
         update_active_molecule();
         update_active_interactive_figure();
         update_active_atomic_orbital();
@@ -416,6 +420,7 @@ void AppController::schedule_media_scan(const QString& pdf_path, const QString& 
                         self->package_molecule_asset_paths_.removeDuplicates();
                     }
                     if (!self->audience_slide_transition_pending_) {
+                        self->update_video_start_hint();
                         self->update_active_molecule();
                         self->update_active_interactive_figure();
                         self->update_active_atomic_orbital();
@@ -465,11 +470,11 @@ void AppController::go_to_page(int page_index) {
         return;
     }
 
-    stop_media_playback();
     if (audience_window_) {
         audience_window_->begin_slide_transition();
         audience_slide_transition_pending_ = true;
     }
+    stop_media_playback();
     current_page_index_ = clamped_page;
     prune_stale_slide_renders();
     request_page_render(current_page_index_, kCurrentSlidePriority);
@@ -950,6 +955,25 @@ void AppController::toggle_media_playback() {
     start_media_playback();
 }
 
+Qt::Corner AppController::video_start_hint_corner() const {
+    bool ok = false;
+    const int corner =
+        QSettings()
+            .value(QString::fromLatin1(kVideoStartHintCornerKey), int(Qt::BottomRightCorner))
+            .toInt(&ok);
+    if (ok && corner >= Qt::TopLeftCorner && corner <= Qt::BottomRightCorner) {
+        return static_cast<Qt::Corner>(corner);
+    }
+    return Qt::BottomRightCorner;
+}
+
+void AppController::set_video_start_hint_corner(Qt::Corner corner) {
+    QSettings().setValue(QString::fromLatin1(kVideoStartHintCornerKey), int(corner));
+    if (audience_window_) {
+        audience_window_->set_video_start_hint_corner(corner);
+    }
+}
+
 void AppController::toggle_black_screen() {
     if (audience_window_) {
         audience_window_->toggle_black_screen();
@@ -1124,6 +1148,7 @@ void AppController::commit_audience_slide(const QString& texture_key, const QIma
     update_active_molecular_symmetry();
     window->prepare_interactive_overlays_for_display();
     audience_slide_transition_pending_ = false;
+    update_video_start_hint();
     window->repaint();
 }
 
@@ -1207,6 +1232,17 @@ const PdfMediaAnnotation* AppController::current_playable_media_annotation() con
         }
     }
     return nullptr;
+}
+
+void AppController::update_video_start_hint() {
+    if (!audience_window_) {
+        return;
+    }
+
+    const auto* annotation = audience_slide_transition_pending_ || video_playing_
+                                 ? nullptr
+                                 : current_playable_media_annotation();
+    audience_window_->set_video_start_hint_visible(annotation && annotation->has_first_frame());
 }
 
 QRectF AppController::normalized_media_rect(const PdfMediaAnnotation& annotation) const {
@@ -1314,6 +1350,7 @@ void AppController::start_media_playback() {
     video_clock_.invalidate();
     waiting_for_video_frame_ = true;
     video_playing_ = true;
+    update_video_start_hint();
     emit status_message_changed(QStringLiteral("Playing media: %1").arg(annotation->file_name));
     video_buffer_->start(annotation->resolved_file_path, 3000);
     advance_video_frame();
@@ -1334,6 +1371,7 @@ void AppController::stop_media_playback() {
     if (audience_window_) {
         audience_window_->clear_video_overlay();
     }
+    update_video_start_hint();
 }
 
 void AppController::advance_video_frame() {

@@ -289,12 +289,31 @@ QLabel#fieldLabel {
     background-color: transparent;
 }
 
-QLabel#previewHeading {
-    color: #cccccc;
+QWidget#previewHeader {
     background-color: #252526;
     border-bottom: 1px solid #3c3c3c;
+}
+
+QLabel#previewHeading {
+    background-color: transparent;
     padding: 6px 10px;
     font-weight: 600;
+}
+
+QToolButton#previewHeaderButton {
+    background-color: transparent;
+    border: 1px solid transparent;
+    padding: 2px 6px;
+}
+
+QToolButton#previewHeaderButton:hover,
+QToolButton#previewHeaderButton:focus {
+    background-color: #2a2d2e;
+    border-color: #5a5a5a;
+}
+
+QToolButton#previewHeaderButton:disabled {
+    color: #858585;
 }
 
 QWidget#previewPane {

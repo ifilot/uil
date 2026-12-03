@@ -12,6 +12,7 @@
 #include "util/spotlight_detector.hpp"
 
 #include <QAction>
+#include <QActionGroup>
 #include <QApplication>
 #include <QBitmap>
 #include <QCloseEvent>
@@ -55,6 +56,7 @@
 #include <QtGlobal>
 
 #include <algorithm>
+#include <array>
 #include <functional>
 #include <utility>
 
@@ -1093,11 +1095,14 @@ void PresenterWindow::show_about() {
     about_box.exec();
 }
 
+bool PresenterWindow::reload_presentation() {
+    return controller_->reload_current_document(
+        AnnotationState{package_overlay_images_for_save(), hidden_overlay_pages_,
+                        show_audience_overlay_action_->isChecked()});
+}
+
 void PresenterWindow::start_presentation_mode() {
-    if (controller_->page_count() > 0 &&
-        !controller_->reload_current_document(AnnotationState{
-            package_overlay_images_for_save(), hidden_overlay_pages_,
-            show_audience_overlay_action_ ? show_audience_overlay_action_->isChecked() : true})) {
+    if (controller_->page_count() > 0 && !reload_presentation()) {
         return;
     }
 
@@ -1147,6 +1152,7 @@ void PresenterWindow::update_media_label(const PdfMediaScanResult& result) {
 }
 
 void PresenterWindow::update_document_overview(int page_count) {
+    reload_presentation_action_->setEnabled(page_count > 0);
     if (!deck_overview_) {
         return;
     }
@@ -1252,6 +1258,17 @@ void PresenterWindow::create_actions() {
     last_action_->setIcon(bluecurve::icon(QStringLiteral("stock-goto-last")));
     last_action_->setShortcut(Qt::Key_End);
 
+    reload_presentation_action_ = new QAction(QStringLiteral("Reload Presentation"), this);
+    reload_presentation_action_->setIcon(
+        font_awesome::icon(font_awesome::Style::Solid, QStringLiteral("arrows-rotate")));
+    reload_presentation_action_->setIconText(QStringLiteral("Reload"));
+    const QKeySequence reload_shortcut(Qt::ControlModifier | Qt::Key_R);
+    reload_presentation_action_->setShortcut(reload_shortcut);
+    reload_presentation_action_->setToolTip(
+        QStringLiteral("Reload presentation from disk (%1)")
+            .arg(reload_shortcut.toString(QKeySequence::NativeText)));
+    reload_presentation_action_->setEnabled(controller_->page_count() > 0);
+
     start_presentation_action_ = new QAction(QStringLiteral("Reload and Start Presentation"), this);
     start_presentation_action_->setIcon(bluecurve::icon(QStringLiteral("icon-resize-screen")));
     start_presentation_action_->setShortcut(Qt::Key_F5);
@@ -1317,6 +1334,7 @@ void PresenterWindow::create_actions() {
 
     QMenu* presentation_menu = menu_bar_->addMenu(QStringLiteral("&Presentation"));
     presentation_menu->addAction(start_presentation_action_);
+    presentation_menu->addAction(reload_presentation_action_);
     presentation_menu->addSeparator();
     presentation_menu->addAction(next_action_);
     presentation_menu->addAction(previous_action_);
@@ -1327,6 +1345,22 @@ void PresenterWindow::create_actions() {
     presentation_menu->addAction(slide_overview_action_);
     presentation_menu->addSeparator();
     presentation_menu->addAction(play_pause_media_action_);
+    QMenu* movie_hint_menu = presentation_menu->addMenu(QStringLiteral("Movie Hint Position"));
+    auto* movie_hint_positions = new QActionGroup(movie_hint_menu);
+    const Qt::Corner saved_corner = controller_->video_start_hint_corner();
+    const std::array<std::pair<Qt::Corner, QString>, 4> corners{
+        {{Qt::TopLeftCorner, QStringLiteral("Top left")},
+         {Qt::TopRightCorner, QStringLiteral("Top right")},
+         {Qt::BottomLeftCorner, QStringLiteral("Bottom left")},
+         {Qt::BottomRightCorner, QStringLiteral("Bottom right")}}};
+    for (const auto& [corner, label] : corners) {
+        QAction* action = movie_hint_menu->addAction(label);
+        action->setCheckable(true);
+        movie_hint_positions->addAction(action);
+        action->setChecked(corner == saved_corner);
+        connect(action, &QAction::triggered, this,
+                [this, corner] { controller_->set_video_start_hint_corner(corner); });
+    }
     presentation_menu->addAction(black_screen_action_);
     presentation_menu->addAction(white_screen_action_);
     presentation_menu->addAction(show_audience_overlay_action_);
@@ -1344,6 +1378,7 @@ void PresenterWindow::create_actions() {
     addAction(previous_action_);
     addAction(first_action_);
     addAction(last_action_);
+    addAction(reload_presentation_action_);
     addAction(start_presentation_action_);
     addAction(play_pause_media_action_);
     addAction(jump_to_page_action_);
@@ -1421,16 +1456,30 @@ void PresenterWindow::create_layout() {
     root_layout->setContentsMargins(16, 16, 16, 10);
     root_layout->setSpacing(12);
 
-    auto create_pane = [](const QString& title, QWidget* content) {
+    auto create_pane = [](const QString& title, QWidget* content,
+                          QAction* header_action = nullptr) {
         auto* pane = new QWidget;
         pane->setObjectName(QStringLiteral("previewPane"));
         auto* pane_layout = new QVBoxLayout(pane);
         pane_layout->setContentsMargins(0, 0, 0, 0);
         pane_layout->setSpacing(0);
 
-        auto* heading = new QLabel(title, pane);
+        auto* header = new QWidget(pane);
+        header->setObjectName(QStringLiteral("previewHeader"));
+        auto* header_layout = new QHBoxLayout(header);
+        header_layout->setContentsMargins(0, 0, 6, 0);
+        auto* heading = new QLabel(title, header);
         heading->setObjectName(QStringLiteral("previewHeading"));
-        pane_layout->addWidget(heading);
+        header_layout->addWidget(heading, 1);
+        if (header_action) {
+            auto* button = new QToolButton(header);
+            button->setObjectName(QStringLiteral("previewHeaderButton"));
+            button->setDefaultAction(header_action);
+            button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+            button->setIconSize(QSize(14, 14));
+            header_layout->addWidget(button, 0, Qt::AlignVCenter);
+        }
+        pane_layout->addWidget(header);
         pane_layout->addWidget(content, 1);
         return pane;
     };
@@ -1495,7 +1544,8 @@ void PresenterWindow::create_layout() {
     };
 
     main_layout->addWidget(create_pane(QStringLiteral("Current slide"), current_slide_panel), 3);
-    main_layout->addWidget(create_pane(QStringLiteral("Slide deck"), deck_overview_), 2);
+    main_layout->addWidget(
+        create_pane(QStringLiteral("Slide deck"), deck_overview_, reload_presentation_action_), 2);
 
     auto* status_layout = new QHBoxLayout;
     status_layout->setContentsMargins(0, 0, 0, 0);
@@ -1928,6 +1978,8 @@ void PresenterWindow::create_connections() {
     connect(first_action_, &QAction::triggered, this, [this] { controller_->go_to_page(0); });
     connect(last_action_, &QAction::triggered, this,
             [this] { controller_->go_to_page(controller_->page_count() - 1); });
+    connect(reload_presentation_action_, &QAction::triggered, this,
+            &PresenterWindow::reload_presentation);
     connect(start_presentation_action_, &QAction::triggered, this,
             &PresenterWindow::start_presentation_mode);
     connect(play_pause_media_action_, &QAction::triggered, controller_,

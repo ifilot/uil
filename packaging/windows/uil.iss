@@ -30,6 +30,7 @@ WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=lowest
+SetupIconFile=..\..\resources\icons\uil.ico
 UninstallDisplayIcon={app}\{#ExeName}
 SetupLogging=yes
 CloseApplications=yes
