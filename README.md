@@ -2,7 +2,7 @@
 
 Pronounced `/œyl/`.
 
-[![Version](https://img.shields.io/badge/version-v1.0.2-blue.svg)](https://github.com/ifilot/uil/releases)
+[![Version](https://img.shields.io/badge/version-v1.0.3-blue.svg)](https://github.com/ifilot/uil/releases)
 ![C++](https://img.shields.io/badge/C%2B%2B-blue.svg?logo=c%2B%2B&logoColor=white)
 [![License: LGPL v3](https://img.shields.io/badge/license-LGPL--3.0--only-blue.svg)](LICENSE)
 [![Sanitizers](https://github.com/ifilot/uil/actions/workflows/sanitizers.yml/badge.svg)](https://github.com/ifilot/uil/actions/workflows/sanitizers.yml)
@@ -23,7 +23,9 @@ Windows 10 or newer is required.
 
 ## Present
 
-Open a `.pdf` or `.uil` file, select the audience display, and press `F5`.
+Open a `.pdf` or `.uil` file from **File > Open Presentation** or drag it onto
+the presenter window. After installation, you can also open `.uil` files from
+File Explorer. Select the audience display and press `F5`.
 `F5` reloads the file before presenting, so a freshly rebuilt PDF is picked up;
 drawings you have not saved yet are kept.
 Right-click the audience view to choose the pointer, pencil, or eraser; change

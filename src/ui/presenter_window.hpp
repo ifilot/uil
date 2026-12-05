@@ -14,6 +14,8 @@
 class AppController;
 class QCloseEvent;
 class QComboBox;
+class QDragEnterEvent;
+class QDropEvent;
 class QEvent;
 class QMenu;
 class QMenuBar;
@@ -56,6 +58,13 @@ public:
     explicit PresenterWindow(AppController* controller, QWidget* parent = nullptr);
     /** @brief Destroys the presenter window. */
     ~PresenterWindow() override;
+    /**
+     * @brief Opens a PDF or UIL presentation at an explicit path.
+     *
+     * Asks to save unsaved annotations of the current presentation first.
+     * @return False when the user cancelled or the file could not be opened.
+     */
+    bool open_presentation(const QString& path);
 
 protected:
     /** @brief Filters Qt events used for custom window interactions. */
@@ -64,6 +73,10 @@ protected:
     void changeEvent(QEvent* event) override;
     /** @brief Handles Qt close events and persists settings. */
     void closeEvent(QCloseEvent* event) override;
+    /** @brief Accepts drags containing a local presentation file. */
+    void dragEnterEvent(QDragEnterEvent* event) override;
+    /** @brief Opens the first supported presentation file from a drop. */
+    void dropEvent(QDropEvent* event) override;
     /** @brief Handles Qt resize events for the custom window mask. */
     void resizeEvent(QResizeEvent* event) override;
     /** @brief Records when Qt first exposes the presenter window. */
@@ -159,13 +172,6 @@ private:
     void schedule_window_mask_update();
     /** @brief Selects the audience screen represented by a combo-box index. */
     void select_screen_from_combo(int index);
-    /**
-     * @brief Opens a PDF or UIL presentation at an explicit path.
-     *
-     * Asks to save unsaved annotations of the current presentation first.
-     * @return False when the user cancelled or the file could not be opened.
-     */
-    bool open_pdf_path(const QString& path);
     /**
      * @brief Offers Save / Discard / Cancel when annotations have unsaved changes.
      * @return True when it is safe to drop the current annotations.

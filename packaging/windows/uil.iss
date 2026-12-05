@@ -8,6 +8,7 @@
 #define SourceDir GetEnv("UIL_STAGE_DIR")
 #define OutputDir GetEnv("UIL_OUTPUT_DIR")
 #define OutputBaseFilename GetEnv("UIL_OUTPUT_BASE")
+#define PresentationProgId "IvoFilot.UilPresentation"
 
 [Setup]
 AppId={{6D59B16D-C1B8-482E-B190-7022D4A414B1}
@@ -35,6 +36,7 @@ UninstallDisplayIcon={app}\{#ExeName}
 SetupLogging=yes
 CloseApplications=yes
 RestartApplications=no
+ChangesAssociations=yes
 MinVersion=10.0
 VersionInfoDescription={#AppDisplayName} Windows Installer
 VersionInfoCompany={#AppPublisher}
@@ -52,9 +54,27 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[Registry]
+Root: HKA; Subkey: "Software\Classes\{#PresentationProgId}"; ValueType: string; ValueData: "UIL Presentation"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\{#PresentationProgId}\DefaultIcon"; ValueType: string; ValueData: """{app}\{#ExeName}"",0"
+Root: HKA; Subkey: "Software\Classes\{#PresentationProgId}\shell\open\command"; ValueType: string; ValueData: """{app}\{#ExeName}"" ""%1"""
+; Windows ignores this fallback after uninstall removes the ProgID.
+Root: HKA; Subkey: "Software\Classes\.uil"; ValueType: string; ValueData: "{#PresentationProgId}"; Check: ShouldRegisterPresentationDefault
+Root: HKA; Subkey: "Software\Classes\.uil\OpenWithProgids"; ValueType: string; ValueName: "{#PresentationProgId}"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\Applications\{#ExeName}\SupportedTypes"; ValueType: string; ValueName: ".uil"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
+
 [Icons]
 Name: "{autoprograms}\{#AppDisplayName}"; Filename: "{app}\{#ExeName}"; WorkingDir: "{app}"
 Name: "{autodesktop}\{#AppDisplayName}"; Filename: "{app}\{#ExeName}"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\{#ExeName}"; Description: "{cm:LaunchProgram,{#AppDisplayName}}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+function ShouldRegisterPresentationDefault: Boolean;
+var
+  ExistingProgId: String;
+begin
+  Result := not RegQueryStringValue(HKCR, '.uil', '', ExistingProgId) or
+    (ExistingProgId = '');
+end;

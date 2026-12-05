@@ -271,5 +271,18 @@ int main(int argc, char* argv[]) {
                                          performance_log::process_elapsed_ms());
     });
 
+    const QStringList arguments = QCoreApplication::arguments();
+    for (qsizetype index = 1; index < arguments.size(); ++index) {
+        const QString& path = arguments.at(index);
+        if (!path.startsWith(QLatin1Char('-')) &&
+            (path.endsWith(QStringLiteral(".uil"), Qt::CaseInsensitive) ||
+             path.endsWith(QStringLiteral(".pdf"), Qt::CaseInsensitive))) {
+            QTimer::singleShot(0, &presenter_window, [&presenter_window, path] {
+                presenter_window.open_presentation(path);
+            });
+            break;
+        }
+    }
+
     return app.exec();
 }

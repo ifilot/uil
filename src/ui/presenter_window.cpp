@@ -21,6 +21,8 @@
 #include <QCursor>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QDragEnterEvent>
+#include <QDropEvent>
 #include <QEvent>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -34,6 +36,7 @@
 #include <QListWidget>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QMimeData>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPushButton>
@@ -50,6 +53,7 @@
 #include <QStyleOptionToolButton>
 #include <QTimer>
 #include <QToolButton>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <QVariant>
 #include <QWindow>
@@ -71,6 +75,30 @@ constexpr int kResizeBorderWidth = 6;
 constexpr int kDefaultWindowWidth = 1280;
 constexpr int kDefaultWindowHeight = 800;
 constexpr qreal kWindowCornerRadius = 12.0;
+
+/** @brief Returns the first presentation file from a drop that allows copying. */
+QString dropped_presentation_path(const QDropEvent& event) {
+    if (!event.possibleActions().testFlag(Qt::CopyAction)) {
+        return {};
+    }
+
+    const QList<QUrl> urls = event.mimeData()->urls();
+    for (const QUrl& url : urls) {
+        if (!url.isLocalFile()) {
+            continue;
+        }
+
+        const QFileInfo file(url.toLocalFile());
+        const QString suffix = file.suffix();
+        if ((suffix.compare(QStringLiteral("pdf"), Qt::CaseInsensitive) == 0 ||
+             suffix.compare(QStringLiteral("uil"), Qt::CaseInsensitive) == 0) &&
+            file.isFile()) {
+            return file.filePath();
+        }
+    }
+
+    return {};
+}
 
 /** @brief Escapes a filesystem path for display in a Qt menu. */
 QString menu_safe_path_text(QString path) {
@@ -692,6 +720,7 @@ PresenterWindow::PresenterWindow(AppController* controller, QWidget* parent)
     setWindowTitle(QStringLiteral("uil Presenter"));
     setWindowIcon(QIcon(QStringLiteral(":/icons/uil.png")));
     setWindowFlag(Qt::FramelessWindowHint, true);
+    setAcceptDrops(true);
     span.checkpoint(QStringLiteral("configure_window"));
     create_actions();
     span.checkpoint(QStringLiteral("create_actions"));
@@ -826,6 +855,28 @@ void PresenterWindow::closeEvent(QCloseEvent* event) {
     QMainWindow::closeEvent(event);
 }
 
+void PresenterWindow::dragEnterEvent(QDragEnterEvent* event) {
+    if (dropped_presentation_path(*event).isEmpty()) {
+        event->ignore();
+        return;
+    }
+
+    event->setDropAction(Qt::CopyAction);
+    event->accept();
+}
+
+void PresenterWindow::dropEvent(QDropEvent* event) {
+    const QString path = dropped_presentation_path(*event);
+    if (path.isEmpty()) {
+        event->ignore();
+        return;
+    }
+
+    event->setDropAction(Qt::CopyAction);
+    event->accept();
+    QTimer::singleShot(0, this, [this, path] { open_presentation(path); });
+}
+
 void PresenterWindow::resizeEvent(QResizeEvent* event) {
     QMainWindow::resizeEvent(event);
     schedule_window_mask_update();
@@ -863,7 +914,7 @@ void PresenterWindow::open_pdf() {
         return;
     }
 
-    open_pdf_path(path);
+    open_presentation(path);
 }
 
 bool PresenterWindow::save_package() {
@@ -1316,7 +1367,7 @@ void PresenterWindow::create_actions() {
         QAction* action = examples_menu->addAction(example.title);
         action->setData(example.absolute_path);
         connect(action, &QAction::triggered, this,
-                [this, action] { open_pdf_path(action->data().toString()); });
+                [this, action] { open_presentation(action->data().toString()); });
     }
     if (examples.isEmpty()) {
         QAction* unavailable_action =
@@ -2043,7 +2094,7 @@ void PresenterWindow::select_screen_from_combo(int index) {
     controller_->set_audience_screen(screen);
 }
 
-bool PresenterWindow::open_pdf_path(const QString& path) {
+bool PresenterWindow::open_presentation(const QString& path) {
     if (!confirm_unsaved_annotations()) {
         return false;
     }
@@ -2138,7 +2189,7 @@ void PresenterWindow::rebuild_open_recent_menu() {
         QAction* action = open_recent_menu_->addAction(menu_safe_path_text(path));
         action->setData(path);
         connect(action, &QAction::triggered, this,
-                [this, action] { open_pdf_path(action->data().toString()); });
+                [this, action] { open_presentation(action->data().toString()); });
     }
 }
 

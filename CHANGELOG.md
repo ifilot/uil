@@ -2,6 +2,15 @@
 
 Notable user-facing changes to `uil` are documented here.
 
+## 1.0.3 - 2026-12-05
+
+### Added
+
+- The Windows installer registers `.uil` presentations with uil and preserves existing
+  default apps. Open a package directly from File Explorer.
+- Drag a `.pdf` or `.uil` file onto the presenter window to open it. uil prompts
+  you to save any unsaved annotations before switching presentations.
+
 ## 1.0.2 - 2026-12-03
 
 ### Added
